@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <title>TradeLog Pro</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore-compat.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js" defer></script>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+
+<div class="toast" id="toast"><span class="toast-dot"></span><span id="toastMsg">Saved</span></div>
+
+<!-- ═══════════════════════════════════════
+     LOGIN SCREEN (Firebase Auth)
+═══════════════════════════════════════ -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <svg class="logo-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="36" height="36" rx="9" fill="#4f8ef7"/>
+        <rect x="7" y="22" width="5" height="7" rx="1.5" fill="white" opacity="0.9"/>
+        <rect x="15.5" y="14" width="5" height="15" rx="1.5" fill="white"/>
+        <rect x="24" y="8" width="5" height="21" rx="1.5" fill="white" opacity="0.75"/>
+        <path d="M9 19 L18 12 L27 7" stroke="#93c5fd" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+        <circle cx="9" cy="19" r="1.5" fill="#93c5fd"/><circle cx="18" cy="12" r="1.5" fill="#93c5fd"/><circle cx="27" cy="7" r="1.5" fill="#93c5fd"/>
+      </svg>
+    </div>
+    <div class="login-title">TradeLog Pro</div>
+    <div class="login-sub" id="loginSub">যেকোনো device থেকে নিজের trade journal-এ লগইন করো</div>
+
+    <div class="login-tabs">
+      <button class="login-tab active" id="tabSignIn">Sign In</button>
+      <button class="login-tab" id="tabSignUp">Sign Up</button>
+    </div>
+
+    <div class="login-error hidden" id="loginError"></div>
+
+    <div class="field" style="margin-top:14px">
+      <label>Email</label>
+      <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email"/>
+    </div>
+    <div class="field" style="margin-top:12px">
+      <label>Password</label>
+      <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password"/>
+    </div>
+
+    <button class="btn-primary login-submit-btn" id="loginSubmitBtn">Sign In</button>
+
+    <div class="login-loading hidden" id="loginLoading">
+      <div class="login-spinner"></div> Connecting...
+    </div>
+  </div>
+</div>
+
+<div class="app-shell">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-brand" id="homeButton">
+    <div class="logo-wrap">
+      <svg class="logo-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="36" height="36" rx="9" fill="#3b82f6"/>
+        <rect x="7" y="22" width="5" height="7" rx="1.5" fill="white" opacity="0.9"/>
+        <rect x="15.5" y="14" width="5" height="15" rx="1.5" fill="white"/>
+        <rect x="24" y="8" width="5" height="21" rx="1.5" fill="white" opacity="0.75"/>
+        <path d="M9 19 L18 12 L27 7" stroke="#93c5fd" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+        <circle cx="9" cy="19" r="1.5" fill="#93c5fd"/>
+        <circle cx="18" cy="12" r="1.5" fill="#93c5fd"/>
+        <circle cx="27" cy="7" r="1.5" fill="#93c5fd"/>
+      </svg>
+      <div class="brand-text">
+        <div class="brand-name">TradeLog Pro</div>
+        <div class="brand-sub">Personal Journal</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="sidebar-quick-trade" id="openQuickTradeSidebar">
+    <span class="sqt-icon">⚡</span>
+    <span class="sqt-text">New Trade</span>
+  </button>
+
+  <nav class="nav-section">
+    <div class="nav-label">Menu</div>
+    <button class="nav-btn active" data-target="dashboard"><span class="ni">⬛</span><span class="nav-text">Dashboard</span></button>
+    <button class="nav-btn" data-target="forex"><span class="ni">💱</span><span class="nav-text">Forex</span></button>
+    <button class="nav-btn" data-target="binary"><span class="ni">🎯</span><span class="nav-text">Binary</span></button>
+    <button class="nav-btn" data-target="calculators"><span class="ni">🧮</span><span class="nav-text">Calculators</span></button>
+    <button class="nav-btn" data-target="brokers"><span class="ni">🏦</span><span class="nav-text">Brokers</span></button>
+    <button class="nav-btn" data-target="report"><span class="ni">📊</span><span class="nav-text">Report</span></button>
+    <div class="nav-divider"></div>
+        <div class="nav-divider"></div>
+    <button class="nav-btn nav-admin-btn" data-target="admin"><span class="ni">⚙️</span><span class="nav-text">Admin Panel</span></button>
+  </nav>
+
+  <div class="sidebar-tools">
+    <div class="tool-group-label">Export</div>
+    <select id="historyRange" class="sidebar-select">
+      <option value="daily">Daily</option>
+      <option value="weekly">Weekly</option>
+      <option value="monthly" selected>Monthly</option>
+      <option value="half-yearly">Half Yearly</option>
+      <option value="yearly">Yearly</option>
+    </select>
+    <button class="dl-btn" id="downloadHistory">⬇ <span>Download CSV</span></button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main-content">
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      <div class="topbar-sub" id="topbarSub">Overview of your trading activity</div>
+    </div>
+    <div class="topbar-right">
+      <span class="user-email-badge" id="userEmailBadge"></span>
+      <button class="theme-btn" id="themeToggle">☀️ Light Mode</button>
+      <button class="theme-btn signout-btn" id="signOutBtn">🚪 Sign Out</button>
+    </div>
+  </header>
+
+  <div class="page-content">
+
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="page active-page">
+    <div class="dashboard-banner">
+      <div class="banner-text">
+        <div class="banner-date" id="bannerDate"></div>
+        <h2>Welcome back, Trader 👋</h2>
+        <p>Track every pip. Journal every trade. Master your edge.</p>
+        <button class="btn-quick-trade" id="openQuickTrade">⚡ + New Trade</button>
+      </div>
+      <div class="banner-chart-icon">📈</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Total Trades</div><div class="stat-value" id="totalTrades">0</div><div class="stat-badge">All time</div></div>
+      <div class="stat-card"><div class="stat-label">Forex P/L</div><div class="stat-value" id="forexPL">$0.00</div><div class="stat-badge" id="forexPLBadge">0 trades</div></div>
+      <div class="stat-card"><div class="stat-label">Binary P/L</div><div class="stat-value" id="binaryPL">$0.00</div><div class="stat-badge" id="binaryPLBadge">0 trades</div></div>
+      <div class="stat-card"><div class="stat-label">Max Drawdown</div><div class="stat-value negative" id="maxDrawdown">$0.00</div><div class="stat-badge">Peak to trough</div></div>
+      <div class="stat-card"><div class="stat-label">Win Rate</div><div class="stat-value" id="winRatio">0%</div><div class="stat-badge" id="winRatioBadge">No trades yet</div></div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="charts-row">
+
+      <div class="section-block chart-block-main">
+        <div class="section-head">
+          <h2><span class="hi">📈</span> Equity Curve</h2>
+          <div class="chart-meta" id="equityMeta">—</div>
+        </div>
+        <div class="chart-wrap"><canvas id="equityChart"></canvas></div>
+      </div>
+
+      <div class="section-block chart-block-side">
+        <div class="section-head">
+          <h2><span class="hi">🎯</span> Win / Loss</h2>
+          <div class="chart-meta" id="donutMeta">—</div>
+        </div>
+        <div class="donut-wrap">
+          <canvas id="donutChart"></canvas>
+          <div class="donut-center">
+            <div class="donut-center-val" id="donutWinRate">0%</div>
+            <div class="donut-center-label">Win Rate</div>
+          </div>
+        </div>
+        <div class="donut-legend">
+          <div class="dl-item"><span class="dl-dot" style="background:var(--green)"></span><span class="dl-label">Win</span><span class="dl-val" id="dlWin">0</span></div>
+          <div class="dl-item"><span class="dl-dot" style="background:var(--red)"></span><span class="dl-label">Loss</span><span class="dl-val" id="dlLoss">0</span></div>
+          <div class="dl-item"><span class="dl-dot" style="background:var(--yellow)"></span><span class="dl-label">Draw</span><span class="dl-val" id="dlDraw">0</span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="section-block">
+      <div class="section-head"><h2><span class="hi">💱</span> Recent Forex Trades</h2></div>
+      <div class="table-wrap">
+        <table class="data-table" id="forexSummaryTable">
+          <thead><tr><th>Date</th><th>Pair</th><th>Broker</th><th>Pips</th><th>P/L</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section-block">
+      <div class="section-head"><h2><span class="hi">🎯</span> Recent Binary Trades</h2></div>
+      <div class="table-wrap">
+        <table class="data-table" id="binarySummaryTable">
+          <thead><tr><th>Date</th><th>Broker</th><th>Result</th><th>P/L</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOREX -->
+  <section id="forex" class="page">
+    <div class="page-header"><div><div class="page-title">Forex Journal</div><div class="page-sub">Log and review your forex trades</div></div></div>
+
+    <div class="section-block">
+      <div class="section-head"><h2><span class="hi">💱</span> New Trade Entry</h2></div>
+      <div class="section-body">
+        <div class="broker-row">
+          <div class="field"><label>Select Broker</label><select id="forexBroker"></select></div>
+          <button type="button" id="showForexEntry" class="btn-new-trade hidden" disabled>+ New Trade</button>
+        </div>
+        <form id="forexForm" class="hidden">
+          <div class="form-grid">
+            <div class="field"><label>Date</label><input type="date" id="forexDate" required/></div>
+            <div class="field"><label>Pair</label><input list="majorPairs" id="forexPair" placeholder="EUR/USD" required/><datalist id="majorPairs"></datalist></div>
+            <div class="field"><label>Direction</label><select id="forexType"><option value="Long">Long (Buy)</option><option value="Short">Short (Sell)</option></select></div>
+            <div class="field"><label>Entry Price</label><input type="number" step="0.00001" id="forexEntry" placeholder="1.08500" required/></div>
+            <div class="field"><label>Exit Price</label><input type="number" step="0.00001" id="forexExit" placeholder="1.09000" required/></div>
+            <div class="field"><label>Lot Size</label><input type="number" step="0.01" id="forexLots" placeholder="0.10" required/></div>
+            <div class="field"><label>Notes</label><input type="text" id="forexComment" placeholder="Strategy, setup..."/></div>
+          </div>
+          <button type="submit" class="btn-primary">💾 Save Trade</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="section-block">
+      <div class="section-head"><h2><span class="hi">📋</span> Forex Trade History</h2></div>
+      <div class="table-wrap">
+        <table class="data-table" id="forexTable">
+          <thead><tr><th>Date</th><th>Pair</th><th>Broker</th><th>Dir</th><th>Entry</th><th>Exit</th><th>Lots</th><th>Pips</th><th>P/L (USD)</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- BINARY -->
+  <section id="binary" class="page">
+    <div class="page-header"><div><div class="page-title">Binary Journal</div><div class="page-sub">Log and review your binary options trades</div></div></div>
+
+    <div class="section-block">
+      <div class="section-head"><h2><span class="hi">🎯</span> New Trade Entry</h2></div>
+      <div class="section-body">
+        <div class="broker-row">
+          <div class="field"><label>Select Broker</label><select id="binaryBroker"></select></div>
+          <button type="button" id="showBinaryEntry" class="btn-new-trade hidden" disabled>+ New Trade</button>
+        </div>
+        <form id="binaryForm" class="hidden">
+          <div class="form-grid">
+            <div class="field">
+              <label>Entry Time</label>
+              <input type="datetime-local" id="binaryDate" required/>
+              <div class="expiry-hint" id="binaryExpiryHint">⏱ Expiry: —</div>
+            </div>
+            <div class="field">
+              <label>Stake ($)</label>
+              <input type="number" step="0.01" min="1" id="binaryStake" placeholder="10.00" required/>
+              <div class="chip-row" id="binaryStakeChips"><button type="button" class="chip" data-target="binaryStake" data-val="1">$1</button><button type="button" class="chip" data-target="binaryStake" data-val="2">$2</button><button type="button" class="chip" data-target="binaryStake" data-val="3">$3</button><button type="button" class="chip" data-target="binaryStake" data-val="5">$5</button><button type="button" class="chip" data-target="binaryStake" data-val="10">$10</button></div>
+            </div>
+            <div class="field">
+              <label>Payout %</label>
+              <input type="number" step="0.1" min="70" max="92" id="binaryReturn" placeholder="85" required/>
+              <div class="chip-row" id="binaryPayoutChips"><button type="button" class="chip" data-target="binaryReturn" data-val="70">70%</button><button type="button" class="chip" data-target="binaryReturn" data-val="75">75%</button><button type="button" class="chip" data-target="binaryReturn" data-val="80">80%</button><button type="button" class="chip" data-target="binaryReturn" data-val="85">85%</button><button type="button" class="chip" data-target="binaryReturn" data-val="88">88%</button><button type="button" class="chip" data-target="binaryReturn" data-val="90">90%</button><button type="button" class="chip" data-target="binaryReturn" data-val="92">92%</button></div>
+            </div>
+            <div class="field"><label>Result</label><select id="binaryResult"><option value="Win">✅ Win</option><option value="Lose">❌ Lose</option><option value="Draw">➖ Draw</option></select></div>
+            <div class="field"><label>Notes</label><input type="text" id="binaryComment" placeholder="Asset, expiry, strategy..."/></div>
+          </div>
+          <button type="submit" class="btn-primary">💾 Save Trade</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="section-block">
+      <div class="section-head"><h2><span class="hi">📋</span> Binary Trade History</h2></div>
+      <div class="table-wrap">
+        <table class="data-table" id="binaryTable">
+          <thead><tr><th>Date</th><th>Broker</th><th>Stake</th><th>Payout %</th><th>Result</th><th>P/L</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CALCULATORS -->
+  <section id="calculators" class="page">
+    <div class="page-header"><div><div class="page-title">Calculators</div><div class="page-sub">16 trading calculators — Forex, Binary, Analysis & Money Management</div></div></div>
+
+    <div class="calc-cat-tabs">
+      <button class="calc-cat-tab active" data-cat="forex">💱 Forex</button>
+      <button class="calc-cat-tab" data-cat="binary">🎯 Binary</button>
+      <button class="calc-cat-tab" data-cat="analysis">📐 Analysis</button>
+      <button class="calc-cat-tab" data-cat="money">💰 Money Mgmt</button>
+    </div>
+
+    <!-- ══ FOREX CALCULATORS ══════════════════════════ -->
+    <div class="calc-cat-panel active" id="cat-forex">
+      <div class="calc-cards-grid">
+
+        <!-- 1. Position Size -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">📐</span><div><div class="cc-title">Position Size</div><div class="cc-sub">কত lot নেব?</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Balance ($)</label><input type="number" id="ps-balance" value="1000"/></div><div class="field"><label>Risk %</label><input type="number" id="ps-risk" value="1" step="0.1"/></div></div>
+            <div class="cc-row"><div class="field"><label>Stop Loss (pips)</label><input type="number" id="ps-sl" value="20"/></div><div class="field"><label>Pair Type</label><select id="ps-pair"><option value="normal">Normal</option><option value="jpy">JPY Pair</option></select></div></div>
+            <button class="btn-calc" onclick="calcPositionSize()">Calculate</button>
+            <div class="cc-result hidden" id="ps-result">
+              <div class="ccr-main" id="ps-lots">—</div>
+              <div class="ccr-grid"><div><div class="ccr-label">Risk ($)</div><div class="ccr-val" id="ps-riskamt">—</div></div><div><div class="ccr-label">Pip Value</div><div class="ccr-val" id="ps-pipval">—</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Pip Value -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">📏</span><div><div class="cc-title">Pip Value</div><div class="cc-sub">১ pip = কত USD?</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Lot Size</label><input type="number" id="pv-lots" value="0.1" step="0.01"/></div><div class="field"><label>Pair Type</label><select id="pv-pair"><option value="normal">Normal</option><option value="jpy">JPY Pair</option></select></div></div>
+            <div class="cc-row"><div class="field"><label>Price (JPY only)</label><input type="number" id="pv-price" value="150" step="0.001"/></div></div>
+            <button class="btn-calc" onclick="calcPipValue()">Calculate</button>
+            <div class="cc-result hidden" id="pv-result">
+              <div class="ccr-main" id="pv-val">—</div>
+              <div class="ccr-grid"><div><div class="ccr-label">10 Pips</div><div class="ccr-val" id="pv-10">—</div></div><div><div class="ccr-label">50 Pips</div><div class="ccr-val" id="pv-50">—</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Risk % Check -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">⚖️</span><div><div class="cc-title">Risk % Check</div><div class="cc-sub">কতটা risk নিচ্ছি?</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Balance ($)</label><input type="number" id="rp-balance" value="1000"/></div><div class="field"><label>Lot Size</label><input type="number" id="rp-lots" value="0.1" step="0.01"/></div></div>
+            <div class="cc-row"><div class="field"><label>SL (pips)</label><input type="number" id="rp-sl" value="20"/></div><div class="field"><label>Pair Type</label><select id="rp-pair"><option value="normal">Normal</option><option value="jpy">JPY Pair</option></select></div></div>
+            <button class="btn-calc" onclick="calcRiskPct()">Calculate</button>
+            <div class="cc-result hidden" id="rp-result">
+              <div class="ccr-main" id="rp-val">—</div>
+              <div class="ccr-grid"><div><div class="ccr-label">Risk %</div><div class="ccr-val" id="rp-pct">—</div></div><div><div class="ccr-label">Safe?</div><div class="ccr-val" id="rp-safe">—</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Risk:Reward -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">🎯</span><div><div class="cc-title">Risk:Reward</div><div class="cc-sub">Trade worth নেওয়া?</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Entry</label><input type="number" id="rr-entry" step="0.00001" placeholder="1.08500"/></div><div class="field"><label>Stop Loss</label><input type="number" id="rr-sl" step="0.00001" placeholder="1.08000"/></div></div>
+            <div class="cc-row"><div class="field"><label>Take Profit</label><input type="number" id="rr-tp" step="0.00001" placeholder="1.09500"/></div><div class="field"><label>Pair Type</label><select id="rr-pair"><option value="normal">Normal</option><option value="jpy">JPY Pair</option></select></div></div>
+            <button class="btn-calc" onclick="calcRRRatio()">Calculate</button>
+            <div class="cc-result hidden" id="rr-result">
+              <div class="ccr-main" id="rr-val">—</div>
+              <div class="ccr-grid"><div><div class="ccr-label">Risk (pips)</div><div class="ccr-val" id="rr-risk">—</div></div><div><div class="ccr-label">Reward (pips)</div><div class="ccr-val" id="rr-reward">—</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Margin Required -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">🏦</span><div><div class="cc-title">Margin Required</div><div class="cc-sub">কত margin লাগবে?</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Lot Size</label><input type="number" id="mg-lots" value="0.1" step="0.01"/></div><div class="field"><label>Leverage (1:X)</label><input type="number" id="mg-lev" value="100"/></div></div>
+            <div class="cc-row"><div class="field"><label>Pair Price</label><input type="number" id="mg-price" value="1.085" step="0.00001"/></div><div class="field"><label>Account Currency</label><select id="mg-curr"><option value="USD">USD</option></select></div></div>
+            <button class="btn-calc" onclick="calcMargin()">Calculate</button>
+            <div class="cc-result hidden" id="mg-result">
+              <div class="ccr-main" id="mg-val">—</div>
+              <div class="ccr-grid"><div><div class="ccr-label">Leverage</div><div class="ccr-val" id="mg-lev2">—</div></div><div><div class="ccr-label">Trade Value</div><div class="ccr-val" id="mg-tv">—</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. Break-even -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">⚡</span><div><div class="cc-title">Break-even Price</div><div class="cc-sub">Spread সহ break-even কোথায়?</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Entry Price</label><input type="number" id="be-entry" step="0.00001" placeholder="1.08500"/></div><div class="field"><label>Direction</label><select id="be-dir"><option value="Long">Long (Buy)</option><option value="Short">Short (Sell)</option></select></div></div>
+            <div class="cc-row"><div class="field"><label>Spread (pips)</label><input type="number" id="be-spread" value="1.5" step="0.1"/></div><div class="field"><label>Commission ($)</label><input type="number" id="be-comm" value="0" step="0.01"/></div></div>
+            <div class="cc-row"><div class="field"><label>Lot Size</label><input type="number" id="be-lots" value="0.1" step="0.01"/></div><div class="field"><label>Pair Type</label><select id="be-pair"><option value="normal">Normal</option><option value="jpy">JPY Pair</option></select></div></div>
+            <button class="btn-calc" onclick="calcBreakEven()">Calculate</button>
+            <div class="cc-result hidden" id="be-result">
+              <div class="ccr-main" id="be-val">—</div>
+              <div class="ccr-grid"><div><div class="ccr-label">Cost to B/E</div><div class="ccr-val" id="be-cost">—</div></div><div><div class="ccr-label">B/E Pips</div><div class="ccr-val" id="be-pips">—</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. P&L Calculator -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">💵</span><div><div class="cc-title">P&amp;L Calculator</div><div class="cc-sub">Trade-এ কত লাভ/ক্ষতি?</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Entry Price</label><input type="number" id="pl-entry" step="0.00001" placeholder="1.08500"/></div><div class="field"><label>Exit Price</label><input type="number" id="pl-exit" step="0.00001" placeholder="1.09000"/></div></div>
+            <div class="cc-row"><div class="field"><label>Lot Size</label><input type="number" id="pl-lots" value="0.1" step="0.01"/></div><div class="field"><label>Direction</label><select id="pl-dir"><option value="Long">Long</option><option value="Short">Short</option></select></div></div>
+            <div class="cc-row"><div class="field"><label>Pair Type</label><select id="pl-pair"><option value="normal">Normal</option><option value="jpy">JPY Pair</option></select></div></div>
+            <button class="btn-calc" onclick="calcPnL()">Calculate</button>
+            <div class="cc-result hidden" id="pl-result">
+              <div class="ccr-main" id="pl-val">—</div>
+              <div class="ccr-grid"><div><div class="ccr-label">Pips</div><div class="ccr-val" id="pl-pips">—</div></div><div><div class="ccr-label">Per Pip ($)</div><div class="ccr-val" id="pl-ppip">—</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 8. Spread Cost -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">📊</span><div><div class="cc-title">Spread Cost</div><div class="cc-sub">Spread-এ কত টাকা যাচ্ছে?</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Spread (pips)</label><input type="number" id="sc-spread" value="1.5" step="0.1"/></div><div class="field"><label>Lot Size</label><input type="number" id="sc-lots" value="0.1" step="0.01"/></div></div>
+            <div class="cc-row"><div class="field"><label>Pair Type</label><select id="sc-pair"><option value="normal">Normal</option><option value="jpy">JPY Pair</option></select></div><div class="field"><label>Trades per Day</label><input type="number" id="sc-trades" value="3"/></div></div>
+            <button class="btn-calc" onclick="calcSpreadCost()">Calculate</button>
+            <div class="cc-result hidden" id="sc-result">
+              <div class="ccr-main" id="sc-val">—</div>
+              <div class="ccr-grid"><div><div class="ccr-label">Per Day ($)</div><div class="ccr-val" id="sc-day">—</div></div><div><div class="ccr-label">Per Month ($)</div><div class="ccr-val" id="sc-month">—</div></div></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ BINARY CALCULATORS ═════════════════════════ -->
+    <div class="calc-cat-panel" id="cat-binary">
+      <div class="calc-cards-grid">
+
+        <!-- 9. Martingale -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">🔄</span><div><div class="cc-title">Martingale Steps</div><div class="cc-sub">পরের stake কত হবে?</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Initial Stake ($)</label><input type="number" id="mt-stake" value="1" step="0.01"/></div><div class="field"><label>Multiplier</label><input type="number" id="mt-multi" value="2" step="0.1"/></div></div>
+            <div class="cc-row"><div class="field"><label>Steps</label><input type="number" id="mt-steps" value="6"/></div><div class="field"><label>Payout %</label><input type="number" id="mt-payout" value="85" step="1"/></div></div>
+            <button class="btn-calc" onclick="calcMartingale()">Calculate</button>
+            <div class="cc-result hidden" id="mt-result">
+              <div class="ccr-main" id="mt-val">—</div>
+              <div id="mt-table-wrap" style="margin-top:12px;overflow-x:auto"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 10. Expected Value -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">📈</span><div><div class="cc-title">Expected Value (EV)</div><div class="cc-sub">Trade profitable কিনা?</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Win Rate (%)</label><input type="number" id="ev-wr" value="55" step="1"/></div><div class="field"><label>Payout %</label><input type="number" id="ev-payout" value="85" step="1"/></div></div>
+            <div class="cc-row"><div class="field"><label>Stake ($)</label><input type="number" id="ev-stake" value="10" step="1"/></div></div>
+            <button class="btn-calc" onclick="calcEV()">Calculate</button>
+            <div class="cc-result hidden" id="ev-result">
+              <div class="ccr-main" id="ev-val">—</div>
+              <div class="ccr-grid"><div><div class="ccr-label">EV per $100</div><div class="ccr-val" id="ev-100">—</div></div><div><div class="ccr-label">Profitable?</div><div class="ccr-val" id="ev-prof">—</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 11. Required Win Rate -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">🎯</span><div><div class="cc-title">Required Win Rate</div><div class="cc-sub">Profitable হতে কত % win লাগবে?</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Payout %</label><input type="number" id="rw-payout" value="85" step="1"/></div></div>
+            <button class="btn-calc" onclick="calcRequiredWR()">Calculate</button>
+            <div class="cc-result hidden" id="rw-result">
+              <div class="ccr-main" id="rw-val">—</div>
+              <div class="ccr-grid"><div><div class="ccr-label">Break-even WR</div><div class="ccr-val" id="rw-be">—</div></div><div><div class="ccr-label">For 10% profit</div><div class="ccr-val" id="rw-10">—</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 12. Binary P&L -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">💵</span><div><div class="cc-title">Binary P&amp;L</div><div class="cc-sub">Session-এর লাভ/ক্ষতি</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Stake ($)</label><input type="number" id="bp-stake" value="10" step="0.01"/></div><div class="field"><label>Payout %</label><input type="number" id="bp-payout" value="85" step="1"/></div></div>
+            <div class="cc-row"><div class="field"><label>Wins</label><input type="number" id="bp-wins" value="6"/></div><div class="field"><label>Losses</label><input type="number" id="bp-losses" value="4"/></div></div>
+            <button class="btn-calc" onclick="calcBinaryPL()">Calculate</button>
+            <div class="cc-result hidden" id="bp-result">
+              <div class="ccr-main" id="bp-val">—</div>
+              <div class="ccr-grid"><div><div class="ccr-label">Win Rate</div><div class="ccr-val" id="bp-wr">—</div></div><div><div class="ccr-label">Total Invested</div><div class="ccr-val" id="bp-inv">—</div></div></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ ANALYSIS CALCULATORS ═══════════════════════ -->
+    <div class="calc-cat-panel" id="cat-analysis">
+      <div class="calc-cards-grid">
+
+        <!-- 13. Fibonacci -->
+        <div class="calc-card calc-card-wide">
+          <div class="calc-card-head"><span class="cc-icon">🌀</span><div><div class="cc-title">Fibonacci Retracement</div><div class="cc-sub">Key support/resistance levels</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Swing High</label><input type="number" id="fib-high" step="0.00001" placeholder="1.09500"/></div><div class="field"><label>Swing Low</label><input type="number" id="fib-low" step="0.00001" placeholder="1.07000"/></div></div>
+            <div class="cc-row"><div class="field"><label>Direction</label><select id="fib-dir"><option value="down">Retracing Down (High→Low)</option><option value="up">Retracing Up (Low→High)</option></select></div></div>
+            <button class="btn-calc" onclick="calcFibonacci()">Calculate Levels</button>
+            <div class="cc-result hidden" id="fib-result">
+              <div id="fib-table"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 14. Pivot Points -->
+        <div class="calc-card calc-card-wide">
+          <div class="calc-card-head"><span class="cc-icon">📌</span><div><div class="cc-title">Pivot Points</div><div class="cc-sub">Classic pivot levels</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Previous High</label><input type="number" id="pp-high" step="0.00001" placeholder="1.09200"/></div><div class="field"><label>Previous Low</label><input type="number" id="pp-low" step="0.00001" placeholder="1.08100"/></div></div>
+            <div class="cc-row"><div class="field"><label>Previous Close</label><input type="number" id="pp-close" step="0.00001" placeholder="1.08800"/></div></div>
+            <button class="btn-calc" onclick="calcPivots()">Calculate Pivots</button>
+            <div class="cc-result hidden" id="pp-result">
+              <div id="pp-table"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 15. Kelly Criterion -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">🧠</span><div><div class="cc-title">Kelly Criterion</div><div class="cc-sub">Optimal position sizing</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Win Rate (%)</label><input type="number" id="kc-wr" value="55" step="1"/></div><div class="field"><label>Win Amount ($)</label><input type="number" id="kc-win" value="85" step="1"/></div></div>
+            <div class="cc-row"><div class="field"><label>Loss Amount ($)</label><input type="number" id="kc-loss" value="100" step="1"/></div><div class="field"><label>Balance ($)</label><input type="number" id="kc-bal" value="1000"/></div></div>
+            <button class="btn-calc" onclick="calcKelly()">Calculate</button>
+            <div class="cc-result hidden" id="kc-result">
+              <div class="ccr-main" id="kc-val">—</div>
+              <div class="ccr-grid"><div><div class="ccr-label">Kelly %</div><div class="ccr-val" id="kc-pct">—</div></div><div><div class="ccr-label">½ Kelly (safer)</div><div class="ccr-val" id="kc-half">—</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 16. Win Rate vs RR -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">📊</span><div><div class="cc-title">Win Rate vs R:R</div><div class="cc-sub">Profitable হওয়ার condition</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>R:R Ratio (1:X)</label><input type="number" id="wr-rr" value="2" step="0.1"/></div><div class="field"><label>Your Win Rate (%)</label><input type="number" id="wr-actual" value="45" step="1"/></div></div>
+            <button class="btn-calc" onclick="calcWRvsRR()">Calculate</button>
+            <div class="cc-result hidden" id="wr-result">
+              <div class="ccr-main" id="wr-val">—</div>
+              <div class="ccr-grid"><div><div class="ccr-label">Min WR Needed</div><div class="ccr-val" id="wr-min">—</div></div><div><div class="ccr-label">Your Status</div><div class="ccr-val" id="wr-status">—</div></div></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ MONEY MANAGEMENT ═══════════════════════════ -->
+    <div class="calc-cat-panel" id="cat-money">
+      <div class="calc-cards-grid">
+
+        <!-- Compounding -->
+        <div class="calc-card calc-card-wide">
+          <div class="calc-card-head"><span class="cc-icon">📈</span><div><div class="cc-title">Compounding Calculator</div><div class="cc-sub">Daily / Weekly / Monthly growth</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Balance ($)</label><input type="number" id="cp-balance" value="1000"/></div><div class="field"><label>Return per Period (%)</label><input type="number" id="cp-rate" value="2" step="0.1"/></div></div>
+            <div class="cc-row"><div class="field"><label>Periods</label><input type="number" id="cp-periods" value="30"/></div></div>
+            <div class="compound-tabs">
+              <button class="compound-tab active" data-period="daily">Daily</button>
+              <button class="compound-tab" data-period="weekly">Weekly</button>
+              <button class="compound-tab" data-period="monthly">Monthly</button>
+            </div>
+            <button class="btn-calc" onclick="calcCompound()">Calculate</button>
+            <div id="cp-result" class="hidden">
+              <div class="cc-result" style="margin-top:14px">
+                <div class="ccr-main" id="cp-final">—</div>
+                <div class="ccr-grid"><div><div class="ccr-label">Total Profit</div><div class="ccr-val" id="cp-profit" style="color:var(--green)">—</div></div><div><div class="ccr-label">Total Return</div><div class="ccr-val" id="cp-ret" style="color:var(--green)">—</div></div></div>
+              </div>
+              <div style="height:180px;margin-top:14px"><canvas id="compoundChart"></canvas></div>
+              <table class="compound-table">
+                <thead><tr><th>Period</th><th>Balance ($)</th><th>Profit ($)</th><th>Growth (%)</th></tr></thead>
+                <tbody id="cp-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Swap -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">💸</span><div><div class="cc-title">Swap / Carry</div><div class="cc-sub">Overnight cost/gain</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Lot Size</label><input type="number" id="sw-lots" value="0.1" step="0.01"/></div><div class="field"><label>Swap Rate (pips/day)</label><input type="number" id="sw-rate" value="-0.5" step="0.01"/></div></div>
+            <div class="cc-row"><div class="field"><label>Days Held</label><input type="number" id="sw-days" value="3"/></div><div class="field"><label>Pair Type</label><select id="sw-pair"><option value="normal">Normal</option><option value="jpy">JPY Pair</option></select></div></div>
+            <button class="btn-calc" onclick="calcSwap()">Calculate</button>
+            <div class="cc-result hidden" id="sw-result">
+              <div class="ccr-main" id="sw-val">—</div>
+              <div class="ccr-grid"><div><div class="ccr-label">Per Day</div><div class="ccr-val" id="sw-day">—</div></div><div><div class="ccr-label">Per Week</div><div class="ccr-val" id="sw-week">—</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drawdown Recovery -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">🔁</span><div><div class="cc-title">Drawdown Recovery</div><div class="cc-sub">ক্ষতি পুষিয়ে নিতে কত লাগবে?</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Drawdown (%)</label><input type="number" id="dd-pct" value="20" step="1"/></div><div class="field"><label>Balance ($)</label><input type="number" id="dd-bal" value="1000"/></div></div>
+            <button class="btn-calc" onclick="calcDrawdownRecovery()">Calculate</button>
+            <div class="cc-result hidden" id="dd-result">
+              <div class="ccr-main" id="dd-val">—</div>
+              <div class="ccr-grid"><div><div class="ccr-label">Loss Amount</div><div class="ccr-val" id="dd-loss">—</div></div><div><div class="ccr-label">Recovery Balance</div><div class="ccr-val" id="dd-recbal">—</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Target Profit Planner -->
+        <div class="calc-card">
+          <div class="calc-card-head"><span class="cc-icon">🎯</span><div><div class="cc-title">Target Profit Planner</div><div class="cc-sub">লক্ষ্যে পৌঁছাতে কত trade লাগবে?</div></div></div>
+          <div class="cc-body">
+            <div class="cc-row"><div class="field"><label>Balance ($)</label><input type="number" id="tp-bal" value="1000"/></div><div class="field"><label>Target ($)</label><input type="number" id="tp-target" value="2000"/></div></div>
+            <div class="cc-row"><div class="field"><label>Avg Profit/Trade ($)</label><input type="number" id="tp-avg" value="15" step="0.1"/></div><div class="field"><label>Win Rate (%)</label><input type="number" id="tp-wr" value="55" step="1"/></div></div>
+            <button class="btn-calc" onclick="calcTargetProfit()">Calculate</button>
+            <div class="cc-result hidden" id="tp-result">
+              <div class="ccr-main" id="tp-val">—</div>
+              <div class="ccr-grid"><div><div class="ccr-label">Winning Trades</div><div class="ccr-val" id="tp-wins">—</div></div><div><div class="ccr-label">Total Trades</div><div class="ccr-val" id="tp-total">—</div></div></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </section>
+
+    <!-- BROKERS -->
+  <section id="brokers" class="page">
+    <div class="page-header"><div><div class="page-title">Broker Management</div><div class="page-sub">Add and manage your brokers</div></div></div>
+    <div class="section-block">
+      <div class="section-head"><h2><span class="hi">🏦</span> Add Broker</h2></div>
+      <div class="section-body">
+        <form id="brokerForm">
+          <div class="form-grid">
+            <div class="field"><label>Broker Name</label><input type="text" id="brokerName" placeholder="e.g. Exness, Pocket Option" required/></div>
+            <div class="field"><label>Type</label><select id="brokerType"><option value="Forex">Forex</option><option value="Binary">Binary</option><option value="Both">Both</option></select></div>
+          </div>
+          <button type="submit" class="btn-primary">+ Add Broker</button>
+        </form>
+      </div>
+    </div>
+    <div class="section-block">
+      <div class="section-head"><h2><span class="hi">📋</span> Saved Brokers</h2></div>
+      <div class="table-wrap">
+        <table class="data-table" id="brokerTable">
+          <thead><tr><th>Broker</th><th>Type</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="section-block">
+      <div class="section-head"><h2><span class="hi">🎯</span> Binary Broker Quick-Edit</h2></div>
+      <div class="section-body">
+        <form id="binaryBrokerForm">
+          <div class="form-grid">
+            <div class="field"><label>Broker Name</label><input type="text" id="binaryBrokerName" placeholder="Broker Name" required/></div>
+            <div class="field"><label>Type</label><select id="binaryBrokerType"><option value="Binary">Binary</option><option value="Both">Both</option></select></div>
+          </div>
+          <button type="submit" class="btn-primary">Save Binary Broker</button>
+        </form>
+        <div class="table-wrap" style="margin-top:18px">
+          <table class="data-table" id="binaryBrokerTable">
+            <thead><tr><th>Name</th><th>Type</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REPORT -->
+  <section id="report" class="page">
+    <div class="page-header"><div><div class="page-title">Reports</div><div class="page-sub">Generate a performance report for any date range</div></div></div>
+
+    <div class="section-block">
+      <div class="section-head"><h2><span class="hi">📅</span> Select Range</h2></div>
+      <div class="section-body">
+
+        <div class="report-range-tabs">
+          <button class="rr-tab active" data-range="today">Today</button>
+          <button class="rr-tab" data-range="week">Last 7 Days</button>
+          <button class="rr-tab" data-range="month">This Month</button>
+          <button class="rr-tab" data-range="year">This Year</button>
+          <button class="rr-tab" data-range="all">All Time</button>
+          <button class="rr-tab" data-range="custom">📆 Custom Range</button>
+        </div>
+
+        <div class="custom-range-row hidden" id="customRangeRow">
+          <div class="field"><label>From</label><input type="date" id="reportFrom"/></div>
+          <div class="field"><label>To</label><input type="date" id="reportTo"/></div>
+        </div>
+
+        <div class="report-actions">
+          <button id="generateReport" class="btn-primary">⚡ Generate Report</button>
+          <button id="downloadReportTxt" class="btn-secondary hidden">📄 Download Report (.txt)</button>
+          <button id="downloadReportExcel" class="btn-secondary hidden">📗 Download Excel (.xlsx)</button>
+          <button id="downloadReportPdf" class="btn-secondary hidden">📕 Download PDF</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Visual Report Result -->
+    <div id="reportResult" class="hidden">
+
+      <div class="report-period-bar">
+        <span class="rpb-icon">📊</span>
+        <span id="reportPeriodLabel">—</span>
+      </div>
+
+      <!-- Top Summary -->
+      <div class="section-block">
+        <div class="section-head"><h2><span class="hi">🧾</span> Summary</h2></div>
+        <div class="section-body">
+          <div class="report-summary-grid" id="reportSummaryGrid"></div>
+        </div>
+      </div>
+
+      <!-- Forex / Binary split -->
+      <div class="report-split-grid">
+        <div class="report-type-card">
+          <div class="rtc-head rtc-forex"><span>💱</span> Forex</div>
+          <div class="rtc-body" id="reportForexBody"></div>
+        </div>
+        <div class="report-type-card">
+          <div class="rtc-head rtc-binary"><span>🎯</span> Binary</div>
+          <div class="rtc-body" id="reportBinaryBody"></div>
+        </div>
+      </div>
+
+      <!-- Broker breakdown -->
+      <div class="section-block">
+        <div class="section-head"><h2><span class="hi">🏦</span> Broker Breakdown</h2></div>
+        <div class="table-wrap">
+          <table class="data-table" id="reportBrokerTable">
+            <thead><tr><th>Broker</th><th>Forex</th><th>Binary</th><th>P/L</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       ADMIN PANEL
+  ═══════════════════════════════════════ -->
+  <section id="admin" class="page">
+
+    <!-- Admin Top Header -->
+    <div class="admin-topbar">
+      <div class="admin-topbar-left">
+        <div class="admin-badge">⚙️ Admin Mode</div>
+        <div class="page-title" style="margin-top:6px">Control Panel</div>
+        <div class="page-sub">Manage trades, brokers, and all data from one place</div>
+      </div>
+      <div class="admin-topbar-right">
+        <div class="admin-stat-pill" id="adm-fx-count">
+          <span class="asp-label">Forex Trades</span>
+          <span class="asp-val" id="adm-fx-num">0</span>
+        </div>
+        <div class="admin-stat-pill" id="adm-bin-count">
+          <span class="asp-label">Binary Trades</span>
+          <span class="asp-val" id="adm-bin-num">0</span>
+        </div>
+        <div class="admin-stat-pill" id="adm-bk-count">
+          <span class="asp-label">Brokers</span>
+          <span class="asp-val" id="adm-bk-num">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin Nav Tabs -->
+    <div class="admin-nav-tabs">
+      <button class="adm-tab active" data-adm="forex">
+        <span class="adm-tab-icon">💱</span>
+        <span class="adm-tab-text">Forex Trades</span>
+      </button>
+      <button class="adm-tab" data-adm="binary">
+        <span class="adm-tab-icon">🎯</span>
+        <span class="adm-tab-text">Binary Trades</span>
+      </button>
+      <button class="adm-tab" data-adm="brokers">
+        <span class="adm-tab-icon">🏦</span>
+        <span class="adm-tab-text">Brokers</span>
+      </button>
+      <button class="adm-tab" data-adm="data">
+        <span class="adm-tab-icon">🗄️</span>
+        <span class="adm-tab-text">Data Management</span>
+      </button>
+    </div>
+
+    <!-- ── TAB: Forex Trades ────────────────────── -->
+    <div class="adm-panel active" id="adm-forex">
+      <div class="section-block">
+        <div class="section-head">
+          <h2><span class="hi">💱</span> All Forex Trades</h2>
+          <span class="adm-record-count" id="adm-fx-badge">0 records</span>
+        </div>
+        <div class="adm-search-bar">
+          <input type="text" class="adm-search-input" id="fxSearchInput" placeholder="🔍  Search by pair, broker, date..."/>
+          <select class="adm-filter-select" id="fxFilterDir">
+            <option value="">All Directions</option>
+            <option value="Long">Long</option>
+            <option value="Short">Short</option>
+          </select>
+          <select class="adm-filter-select" id="fxFilterResult">
+            <option value="">All Results</option>
+            <option value="profit">Profit</option>
+            <option value="loss">Loss</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table adm-table" id="admFxTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Date</th>
+                <th>Pair</th>
+                <th>Broker</th>
+                <th>Direction</th>
+                <th>Entry</th>
+                <th>Exit</th>
+                <th>Lots</th>
+                <th>Pips</th>
+                <th>P/L (USD)</th>
+                <th>Notes</th>
+                <th class="adm-actions-col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admFxBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB: Binary Trades ───────────────────── -->
+    <div class="adm-panel" id="adm-binary">
+      <div class="section-block">
+        <div class="section-head">
+          <h2><span class="hi">🎯</span> All Binary Trades</h2>
+          <span class="adm-record-count" id="adm-bin-badge">0 records</span>
+        </div>
+        <div class="adm-search-bar">
+          <input type="text" class="adm-search-input" id="binSearchInput" placeholder="🔍  Search by broker, date, notes..."/>
+          <select class="adm-filter-select" id="binFilterResult">
+            <option value="">All Results</option>
+            <option value="Win">Win</option>
+            <option value="Lose">Lose</option>
+            <option value="Draw">Draw</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table adm-table" id="admBinTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Date</th>
+                <th>Broker</th>
+                <th>Stake ($)</th>
+                <th>Payout %</th>
+                <th>Result</th>
+                <th>P/L (USD)</th>
+                <th>Notes</th>
+                <th class="adm-actions-col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admBinBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB: Brokers ─────────────────────────── -->
+    <div class="adm-panel" id="adm-brokers">
+      <div class="section-block">
+        <div class="section-head">
+          <h2><span class="hi">🏦</span> All Brokers</h2>
+          <span class="adm-record-count" id="adm-bk-badge">0 brokers</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table adm-table" id="admBkTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Broker Name</th>
+                <th>Type</th>
+                <th>Forex Trades</th>
+                <th>Binary Trades</th>
+                <th>Total P/L</th>
+                <th class="adm-actions-col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admBkBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB: Data Management ─────────────────── -->
+    <div class="adm-panel" id="adm-data">
+      <div class="adm-data-grid">
+
+        <div class="adm-data-card adm-card-green">
+          <div class="adc-icon">📤</div>
+          <div class="adc-title">Export All as CSV</div>
+          <div class="adc-sub">Forex + Binary trades একসাথে download করুন</div>
+          <button class="adc-btn adc-btn-green" id="exportAllCSV">⬇ Export CSV</button>
+        </div>
+
+        <div class="adm-data-card adm-card-green">
+          <div class="adc-icon">💾</div>
+          <div class="adc-title">JSON Backup</div>
+          <div class="adc-sub">সম্পূর্ণ data এর JSON backup নিন</div>
+          <button class="adc-btn adc-btn-green" id="backupJSON">💾 Download Backup</button>
+        </div>
+
+        <div class="adm-data-card adm-card-blue">
+          <div class="adc-icon">📥</div>
+          <div class="adc-title">Restore from Backup</div>
+          <div class="adc-sub">JSON backup file থেকে data restore করুন</div>
+          <label class="adc-btn adc-btn-blue" style="cursor:pointer">
+            📂 Choose File
+            <input type="file" id="restoreFile" accept=".json" style="display:none"/>
+          </label>
+        </div>
+
+        <div class="adm-data-card adm-card-yellow">
+          <div class="adc-icon">🗑️</div>
+          <div class="adc-title">Clear Forex Trades</div>
+          <div class="adc-sub">সব forex trade delete করুন। Broker অক্ষুণ্ণ থাকবে।</div>
+          <button class="adc-btn adc-btn-yellow" id="clearFxBtn">Clear Forex</button>
+        </div>
+
+        <div class="adm-data-card adm-card-yellow">
+          <div class="adc-icon">🗑️</div>
+          <div class="adc-title">Clear Binary Trades</div>
+          <div class="adc-sub">সব binary trade delete করুন। Broker অক্ষুণ্ণ থাকবে।</div>
+          <button class="adc-btn adc-btn-yellow" id="clearBinBtn">Clear Binary</button>
+        </div>
+
+        <div class="adm-data-card adm-card-red">
+          <div class="adc-icon">⚠️</div>
+          <div class="adc-title">Reset Everything</div>
+          <div class="adc-sub">সব trades + brokers মুছে যাবে। undo করা যাবে না!</div>
+          <button class="adc-btn adc-btn-red" id="resetAllBtn">⚠ Reset All</button>
+        </div>
+
+      </div>
+    </div>
+
+  </section>
+  <!-- ═══════════════════════════════════════ -->
+
+
+  </div>
+</div>
+</div>
+
+
+  <!-- ═══════════════════════════════════════
+       FOREX EDIT MODAL
+  ═══════════════════════════════════════ -->
+  <div class="modal-overlay" id="fxEditModal">
+    <div class="modal">
+
+      <div class="modal-head">
+        <div class="modal-head-left">
+          <div class="modal-icon">✏️</div>
+          <div>
+            <div class="modal-title">Edit Forex Trade</div>
+            <div class="modal-sub" id="fxModalSub">Trade #—</div>
+          </div>
+        </div>
+        <button class="modal-close-btn" data-close="fxEditModal">✕</button>
+      </div>
+
+      <div class="modal-divider"></div>
+
+      <!-- Original values preview -->
+      <div class="modal-original-row" id="fxOriginalRow">
+        <span class="mor-label">Original:</span>
+        <span class="mor-val" id="fxOriginalPreview">—</span>
+      </div>
+
+      <!-- Form -->
+      <div class="modal-body">
+        <div class="modal-section-title">Trade Details</div>
+        <div class="modal-form-grid">
+          <div class="field">
+            <label>Date</label>
+            <input type="date" id="mfx-date"/>
+          </div>
+          <div class="field">
+            <label>Currency Pair</label>
+            <input list="mfx-pairs" id="mfx-pair" placeholder="EUR/USD"/>
+            <datalist id="mfx-pairs">
+              <option value="EUR/USD"><option value="GBP/USD"><option value="USD/JPY">
+              <option value="USD/CHF"><option value="AUD/USD"><option value="USD/CAD">
+              <option value="NZD/USD"><option value="EUR/GBP"><option value="EUR/JPY">
+              <option value="GBP/JPY"><option value="AUD/JPY"><option value="USD/SGD">
+            </datalist>
+          </div>
+          <div class="field">
+            <label>Broker</label>
+            <select id="mfx-broker"></select>
+          </div>
+          <div class="field">
+            <label>Direction</label>
+            <select id="mfx-dir">
+              <option value="Long">Long (Buy)</option>
+              <option value="Short">Short (Sell)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-section-title" style="margin-top:16px">Price & Size</div>
+        <div class="modal-form-grid">
+          <div class="field">
+            <label>Entry Price</label>
+            <input type="number" step="0.00001" id="mfx-entry" placeholder="1.08500"/>
+          </div>
+          <div class="field">
+            <label>Exit Price</label>
+            <input type="number" step="0.00001" id="mfx-exit" placeholder="1.09000"/>
+          </div>
+          <div class="field">
+            <label>Lot Size</label>
+            <input type="number" step="0.01" id="mfx-lots" placeholder="0.10"/>
+          </div>
+          <div class="field">
+            <label>Notes</label>
+            <input type="text" id="mfx-note" placeholder="Strategy, setup..."/>
+          </div>
+        </div>
+
+        <!-- Live P/L preview -->
+        <div class="modal-pl-preview" id="fxPLPreview">
+          <div class="plp-item">
+            <span class="plp-label">Calculated Pips</span>
+            <span class="plp-val" id="fxPreviewPips">—</span>
+          </div>
+          <div class="plp-divider"></div>
+          <div class="plp-item">
+            <span class="plp-label">Calculated P/L</span>
+            <span class="plp-val" id="fxPreviewPL">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-divider"></div>
+
+      <div class="modal-footer">
+        <button class="btn-primary" id="saveFxEdit">💾 Save Changes</button>
+        <button class="btn-secondary" data-close="fxEditModal">Cancel</button>
+        <div class="modal-footer-hint">Changes will update dashboard and equity curve</div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ═══ BINARY EDIT MODAL ═══════════════════════ -->
+  <div class="modal-overlay" id="binEditModal">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <div class="modal-badge" style="color:var(--yellow)">🎯 Binary Trade</div>
+          <div class="modal-title">Edit Trade</div>
+        </div>
+        <button class="modal-close" data-close="binEditModal">✕</button>
+      </div>
+      <div class="modal-preview">
+        <div class="mprev-item"><div class="mprev-label">Stake</div><div class="mprev-val" id="binPrevStake">—</div></div>
+        <div class="mprev-divider"></div>
+        <div class="mprev-item"><div class="mprev-label">P/L (USD)</div><div class="mprev-val" id="binPrevPL">—</div></div>
+        <div class="mprev-divider"></div>
+        <div class="mprev-item"><div class="mprev-label">Result</div><div class="mprev-val" id="binPrevResult">—</div></div>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="eb-index"/>
+        <div class="modal-section-title">Trade Details</div>
+        <div class="modal-grid">
+          <div class="field">
+            <label>Entry Time</label>
+            <input type="datetime-local" id="eb-date"/>
+            <div class="expiry-hint" id="ebExpiryHint">⏱ Expiry: —</div>
+          </div>
+          <div class="field"><label>Broker</label><select id="eb-broker"></select></div>
+        </div>
+        <div class="modal-section-title" style="margin-top:16px">Trade Settings</div>
+        <div class="modal-grid">
+          <div class="field">
+            <label>Stake ($)</label>
+            <input type="number" step="0.01" min="1" id="eb-stake" placeholder="10.00"/>
+            <div class="chip-row" id="ebStakeChips"><button type="button" class="chip" data-target="eb-stake" data-val="1">$1</button><button type="button" class="chip" data-target="eb-stake" data-val="2">$2</button><button type="button" class="chip" data-target="eb-stake" data-val="3">$3</button><button type="button" class="chip" data-target="eb-stake" data-val="5">$5</button><button type="button" class="chip" data-target="eb-stake" data-val="10">$10</button></div>
+          </div>
+          <div class="field">
+            <label>Payout %</label>
+            <input type="number" step="0.1" min="70" max="92" id="eb-return" placeholder="85"/>
+            <div class="chip-row" id="ebPayoutChips"><button type="button" class="chip" data-target="eb-return" data-val="70">70%</button><button type="button" class="chip" data-target="eb-return" data-val="75">75%</button><button type="button" class="chip" data-target="eb-return" data-val="80">80%</button><button type="button" class="chip" data-target="eb-return" data-val="85">85%</button><button type="button" class="chip" data-target="eb-return" data-val="88">88%</button><button type="button" class="chip" data-target="eb-return" data-val="90">90%</button><button type="button" class="chip" data-target="eb-return" data-val="92">92%</button></div>
+          </div>
+          <div class="field"><label>Result</label>
+            <select id="eb-result">
+              <option value="Win">✅ Win</option>
+              <option value="Lose">❌ Lose</option>
+              <option value="Draw">➖ Draw</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-section-title" style="margin-top:16px">Notes</div>
+        <div class="field"><textarea id="eb-note" class="modal-textarea" placeholder="Asset, expiry, strategy..."></textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="saveBinEdit">💾 Save Changes</button>
+        <button class="btn-secondary" data-close="binEditModal">Cancel</button>
+        <div class="modal-footer-hint">P/L recalculated automatically on save</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ BROKER EDIT MODAL ════════════════════════ -->
+  <div class="modal-overlay" id="bkEditModal">
+    <div class="modal" style="max-width:440px">
+      <div class="modal-head">
+        <div>
+          <div class="modal-badge" style="color:var(--green)">🏦 Broker</div>
+          <div class="modal-title">Edit Broker</div>
+        </div>
+        <button class="modal-close" data-close="bkEditModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="ebk-index"/>
+        <div class="modal-section-title">Broker Info</div>
+        <div class="modal-grid">
+          <div class="field"><label>Broker Name</label><input type="text" id="ebk-name" placeholder="e.g. Exness"/></div>
+          <div class="field"><label>Type</label>
+            <select id="ebk-type">
+              <option value="Forex">Forex</option>
+              <option value="Binary">Binary</option>
+              <option value="Both">Both</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-section-title" style="margin-top:18px">Current Stats</div>
+        <div class="bk-stats-grid">
+          <div class="bk-stat-card"><div class="bk-stat-label">Forex Trades</div><div class="bk-stat-val" id="ebk-fx-count">0</div></div>
+          <div class="bk-stat-card"><div class="bk-stat-label">Binary Trades</div><div class="bk-stat-val" id="ebk-bin-count">0</div></div>
+          <div class="bk-stat-card"><div class="bk-stat-label">Total P/L</div><div class="bk-stat-val" id="ebk-pl">$0.00</div></div>
+          <div class="bk-stat-card"><div class="bk-stat-label">Win Rate</div><div class="bk-stat-val" id="ebk-wr">0%</div></div>
+        </div>
+        <div class="bk-warning hidden" id="ebk-warning">⚠️ এই broker-এর trades আছে। Name/Type change করলে reflect হবে।</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="saveBkEdit">💾 Save Changes</button>
+        <button class="btn-secondary" data-close="bkEditModal">Cancel</button>
+        <div class="modal-footer-hint">All linked trades will update</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ CONFIRM DIALOG ═══════════════════════════ -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal" style="max-width:400px;text-align:center;padding-bottom:8px">
+      <div class="confirm-icon-wrap" id="confirmIconWrap">⚠️</div>
+      <div class="confirm-title" id="confirmTitle">নিশ্চিত?</div>
+      <div class="confirm-sub" id="confirmSub">এই কাজ undo করা যাবে না।</div>
+      <div class="confirm-actions">
+        <button class="adc-btn adc-btn-red" id="confirmYes">হ্যাঁ, Delete করো</button>
+        <button class="btn-secondary" id="confirmNo">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════
+       QUICK ADD TRADE MODAL (from Dashboard)
+  ═══════════════════════════════════════ -->
+  <div class="modal-overlay" id="quickTradeModal">
+    <div class="modal">
+
+      <div class="modal-head">
+        <div>
+          <div class="modal-badge">⚡ Quick Add</div>
+          <div class="modal-title">New Trade</div>
+        </div>
+        <button class="modal-close" data-close="quickTradeModal">✕</button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- Step 1: Trade Type -->
+        <div class="qt-type-tabs">
+          <button class="qt-type-tab active" data-qt-type="forex">💱 Forex</button>
+          <button class="qt-type-tab" data-qt-type="binary">🎯 Binary</button>
+        </div>
+
+        <!-- Step 2: Broker -->
+        <div class="modal-section-title" style="margin-top:18px">Broker</div>
+        <div class="field">
+          <select id="qt-broker"></select>
+        </div>
+
+        <!-- Step 3a: Forex fields -->
+        <div id="qt-forex-fields">
+          <div class="modal-section-title" style="margin-top:18px">Trade Details</div>
+          <div class="modal-grid">
+            <div class="field"><label>Date</label><input type="date" id="qt-fx-date"/></div>
+            <div class="field">
+              <label>Pair</label>
+              <input list="qt-pairs" id="qt-fx-pair" placeholder="EUR/USD"/>
+              <datalist id="qt-pairs">
+                <option value="EUR/USD"><option value="GBP/USD">
+                <option value="USD/JPY"><option value="USD/CHF">
+                <option value="AUD/USD"><option value="USD/CAD">
+                <option value="NZD/USD"><option value="EUR/GBP">
+                <option value="EUR/JPY"><option value="GBP/JPY">
+              </datalist>
+            </div>
+            <div class="field">
+              <label>Direction</label>
+              <select id="qt-fx-dir">
+                <option value="Long">Long (Buy)</option>
+                <option value="Short">Short (Sell)</option>
+              </select>
+            </div>
+            <div class="field"><label>Entry Price</label><input type="number" step="0.00001" id="qt-fx-entry" placeholder="1.08500"/></div>
+            <div class="field"><label>Exit Price</label><input type="number" step="0.00001" id="qt-fx-exit" placeholder="1.09000"/></div>
+            <div class="field"><label>Lot Size</label><input type="number" step="0.01" id="qt-fx-lots" placeholder="0.10"/></div>
+          </div>
+          <div class="field" style="margin-top:12px"><label>Notes</label><input type="text" id="qt-fx-note" placeholder="Strategy, setup..."/></div>
+        </div>
+
+        <!-- Step 3b: Binary fields -->
+        <div id="qt-binary-fields" class="hidden">
+          <div class="modal-section-title" style="margin-top:18px">Trade Details</div>
+          <div class="modal-grid">
+            <div class="field">
+              <label>Entry Time</label>
+              <input type="datetime-local" id="qt-bin-date"/>
+              <div class="expiry-hint" id="qtBinExpiryHint">⏱ Expiry: —</div>
+            </div>
+            <div class="field">
+              <label>Stake ($)</label>
+              <input type="number" step="0.01" min="1" id="qt-bin-stake" placeholder="10.00"/>
+              <div class="chip-row" id="qtBinStakeChips"><button type="button" class="chip" data-target="qt-bin-stake" data-val="1">$1</button><button type="button" class="chip" data-target="qt-bin-stake" data-val="2">$2</button><button type="button" class="chip" data-target="qt-bin-stake" data-val="3">$3</button><button type="button" class="chip" data-target="qt-bin-stake" data-val="5">$5</button><button type="button" class="chip" data-target="qt-bin-stake" data-val="10">$10</button></div>
+            </div>
+            <div class="field">
+              <label>Payout %</label>
+              <input type="number" step="0.1" min="70" max="92" id="qt-bin-return" placeholder="85"/>
+              <div class="chip-row" id="qtBinPayoutChips"><button type="button" class="chip" data-target="qt-bin-return" data-val="70">70%</button><button type="button" class="chip" data-target="qt-bin-return" data-val="75">75%</button><button type="button" class="chip" data-target="qt-bin-return" data-val="80">80%</button><button type="button" class="chip" data-target="qt-bin-return" data-val="85">85%</button><button type="button" class="chip" data-target="qt-bin-return" data-val="88">88%</button><button type="button" class="chip" data-target="qt-bin-return" data-val="90">90%</button><button type="button" class="chip" data-target="qt-bin-return" data-val="92">92%</button></div>
+            </div>
+            <div class="field">
+              <label>Result</label>
+              <select id="qt-bin-result">
+                <option value="Win">✅ Win</option>
+                <option value="Lose">❌ Lose</option>
+                <option value="Draw">➖ Draw</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:12px"><label>Notes</label><input type="text" id="qt-bin-note" placeholder="Asset, expiry..."/></div>
+        </div>
+
+        <!-- Live P/L preview -->
+        <div class="modal-preview" id="qtPreview" style="margin-top:18px;border-radius:var(--r-lg);border:1px solid var(--border)">
+          <div class="mprev-item">
+            <div class="mprev-label" id="qtPrevLabel1">Pips</div>
+            <div class="mprev-val" id="qtPrevVal1">—</div>
+          </div>
+          <div class="mprev-divider"></div>
+          <div class="mprev-item">
+            <div class="mprev-label">P/L (USD)</div>
+            <div class="mprev-val" id="qtPrevPL">—</div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-primary" id="saveQuickTrade">💾 Save Trade</button>
+        <button class="btn-secondary" data-close="quickTradeModal">Cancel</button>
+        <div class="modal-footer-hint">Trade will appear on the dashboard instantly</div>
+      </div>
+
+    </div>
+  </div>
+
+<script src="app.js" defer></script>
+</body>
+</html>
